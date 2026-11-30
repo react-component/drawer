@@ -254,11 +254,14 @@ const DrawerPopup: React.ForwardRefRenderFunction<
     if (pushed && pushDistance) {
       const trimmedDistance =
         typeof pushDistance === 'string' ? pushDistance.trim() : pushDistance;
-      const distance =
+      // A number, or a string that is only a number ('100', '1e2', '.5', '+10'),
+      // is in pixels; any other string brings its own unit
+      const isPlainNumber =
         typeof trimmedDistance === 'number' ||
-        /^-?\d+(\.\d+)?$/.test(trimmedDistance)
-          ? `${trimmedDistance}px`
-          : trimmedDistance;
+        (trimmedDistance !== '' && Number.isFinite(Number(trimmedDistance)));
+      const distance = isPlainNumber
+        ? `${Number(trimmedDistance)}px`
+        : String(trimmedDistance).replace(/^\+/, '');
       // A CSS function such as calc() cannot take a minus sign in front of it
       const negativeDistance = distance.startsWith('-')
         ? distance.slice(1)

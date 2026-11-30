@@ -177,6 +177,30 @@ describe('rc-drawer-menu', () => {
       });
     });
 
+    it.each([
+      ['1e2', 'right', 'translateX(-100px)'],
+      ['.5', 'left', 'translateX(0.5px)'],
+      ['+10', 'right', 'translateX(-10px)'],
+      ['+10px', 'right', 'translateX(-10px)'],
+      ['-10px', 'right', 'translateX(10px)'],
+    ])('string distance %s on the %s', (distance, placement, transform) => {
+      const { container } = render(
+        <Drawer
+          push={{ distance }}
+          placement={placement as 'left' | 'right'}
+          open
+          getContainer={false}
+        >
+          <Drawer open />
+        </Drawer>,
+      );
+
+      expect(
+        container.querySelector<HTMLElement>('.rc-drawer-content-wrapper')!
+          .style.transform,
+      ).toBe(transform);
+    });
+
     it('string distance with a CSS function', () => {
       const { container } = render(
         <Drawer
