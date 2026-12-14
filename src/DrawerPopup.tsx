@@ -252,19 +252,36 @@ const DrawerPopup: React.ForwardRefRenderFunction<
     const nextWrapperStyle: React.CSSProperties = {};
 
     if (pushed && pushDistance) {
+      const trimmedDistance =
+        typeof pushDistance === 'string' ? pushDistance.trim() : pushDistance;
+      // A number, or a string that is only a number ('100', '1e2', '.5', '+10'),
+      // is in pixels; any other string brings its own unit
+      const isPlainNumber =
+        typeof trimmedDistance === 'number' ||
+        (trimmedDistance !== '' && Number.isFinite(Number(trimmedDistance)));
+      const distance = isPlainNumber
+        ? `${Number(trimmedDistance)}px`
+        : String(trimmedDistance).replace(/^\+/, '');
+      // A CSS function such as calc() cannot take a minus sign in front of it
+      const negativeDistance = distance.startsWith('-')
+        ? distance.slice(1)
+        : /^[a-z-]+\(/i.test(distance)
+          ? `calc(-1 * ${distance})`
+          : `-${distance}`;
+
       switch (placement) {
         case 'top':
-          nextWrapperStyle.transform = `translateY(${pushDistance}px)`;
+          nextWrapperStyle.transform = `translateY(${distance})`;
           break;
         case 'bottom':
-          nextWrapperStyle.transform = `translateY(${-pushDistance}px)`;
+          nextWrapperStyle.transform = `translateY(${negativeDistance})`;
           break;
         case 'left':
-          nextWrapperStyle.transform = `translateX(${pushDistance}px)`;
+          nextWrapperStyle.transform = `translateX(${distance})`;
 
           break;
         default:
-          nextWrapperStyle.transform = `translateX(${-pushDistance}px)`;
+          nextWrapperStyle.transform = `translateX(${negativeDistance})`;
           break;
       }
     }

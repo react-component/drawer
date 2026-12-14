@@ -140,6 +140,84 @@ describe('rc-drawer-menu', () => {
         },
       );
     });
+
+    it('string distance with unit', () => {
+      const { container: rightContainer } = render(
+        <Drawer
+          push={{ distance: '100px' }}
+          placement="right"
+          open
+          getContainer={false}
+        >
+          <Drawer open />
+        </Drawer>,
+      );
+
+      expect(
+        rightContainer.querySelector('.rc-drawer-content-wrapper'),
+      ).toHaveStyle({
+        transform: 'translateX(-100px)',
+      });
+
+      const { container: leftContainer } = render(
+        <Drawer
+          push={{ distance: '50%' }}
+          placement="left"
+          open
+          getContainer={false}
+        >
+          <Drawer open />
+        </Drawer>,
+      );
+
+      expect(
+        leftContainer.querySelector('.rc-drawer-content-wrapper'),
+      ).toHaveStyle({
+        transform: 'translateX(50%)',
+      });
+    });
+
+    it.each([
+      ['1e2', 'right', 'translateX(-100px)'],
+      ['.5', 'left', 'translateX(0.5px)'],
+      ['+10', 'right', 'translateX(-10px)'],
+      ['+10px', 'right', 'translateX(-10px)'],
+      ['-10px', 'right', 'translateX(10px)'],
+    ])('string distance %s on the %s', (distance, placement, transform) => {
+      const { container } = render(
+        <Drawer
+          push={{ distance }}
+          placement={placement as 'left' | 'right'}
+          open
+          getContainer={false}
+        >
+          <Drawer open />
+        </Drawer>,
+      );
+
+      expect(
+        container.querySelector<HTMLElement>('.rc-drawer-content-wrapper')!
+          .style.transform,
+      ).toBe(transform);
+    });
+
+    it('string distance with a CSS function', () => {
+      const { container } = render(
+        <Drawer
+          push={{ distance: 'calc(100% - 20px)' }}
+          placement="right"
+          open
+          getContainer={false}
+        >
+          <Drawer open />
+        </Drawer>,
+      );
+
+      expect(
+        container.querySelector<HTMLElement>('.rc-drawer-content-wrapper')!
+          .style.transform,
+      ).toBe('translateX(calc(-1 * calc(100% - 20px)))');
+    });
   });
 
   describe('mask', () => {
