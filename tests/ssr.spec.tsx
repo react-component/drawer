@@ -41,12 +41,19 @@ describe('SSR', () => {
     container.innerHTML = html;
     document.body.appendChild(container);
 
-    render(<Demo />, { container, hydrate: true });
+    // JSDOM does not implement pseudo-element styles used for scrollbar measurement.
+    const getStyle = window.getComputedStyle.bind(window);
+    const styleSpy = jest.spyOn(window, 'getComputedStyle').mockImplementation(element => getStyle(element));
+    try {
+      render(<Demo />, { container, hydrate: true });
+    } finally {
+      styleSpy.mockRestore();
+    }
 
     expect(errSpy).toHaveBeenCalledWith(
       "Warning: Drawer with 'open' in SSR is not work since no place to createPortal. Please move to 'useEffect' instead.",
     );
-    expect(errSpy).toBeCalledTimes(1);
+    expect(errSpy).toHaveBeenCalledTimes(1);
 
     errSpy.mockRestore();
   });
