@@ -93,12 +93,19 @@ const Drawer: React.FC<DrawerProps> = props => {
 
   // ============================= Open =============================
   const [mounted, setMounted] = React.useState(false);
+  const [preloaded, setPreloaded] = React.useState(false);
 
   useLayoutEffect(() => {
     setMounted(true);
   }, []);
 
   const mergedOpen = mounted ? open : false;
+
+  // The portal keeps its children mounted with autoDestroy={false}.
+  // Only open it once for preloading, so a hidden drawer leaves the Escape stack.
+  useLayoutEffect(() => {
+    setPreloaded(!!forceRender);
+  }, [forceRender]);
 
   // Mark it as opened as soon as `mergedOpen` turns true. `afterOpenChange` only
   // fires after the whole motion finished, so closing during the enter motion
@@ -175,7 +182,7 @@ const Drawer: React.FC<DrawerProps> = props => {
   };
 
   const onEsc: PortalProps['onEsc'] = ({ top, event }) => {
-    if (top && keyboard) {
+    if (mergedOpen && top && keyboard) {
       event.stopPropagation();
       onClose?.(event);
     }
@@ -184,7 +191,7 @@ const Drawer: React.FC<DrawerProps> = props => {
   return (
     <RefContext.Provider value={refContext}>
       <Portal
-        open={mergedOpen || forceRender || animatedVisible}
+        open={mergedOpen || animatedVisible || (forceRender && !preloaded)}
         autoDestroy={false}
         getContainer={getContainer}
         autoLock={mask && (mergedOpen || animatedVisible)}

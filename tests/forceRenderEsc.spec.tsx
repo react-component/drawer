@@ -1,0 +1,51 @@
+import React from 'react';
+import { fireEvent, render } from '@testing-library/react';
+import Drawer from '../src';
+
+// The test utility normally assigns every portal the same ID.
+jest.mock('@rc-component/util', () => ({
+  ...jest.requireActual('@rc-component/util'),
+  useId: jest.requireActual('react').useId,
+}));
+
+describe('Escape with forceRender', () => {
+  it('does not close a hidden drawer before or after it opens', () => {
+    const onClose = jest.fn();
+    const drawer = (open: boolean) => (
+      <Drawer open={open} forceRender onClose={onClose}>
+        <input data-testid="editor" />
+      </Drawer>
+    );
+    const { getByTestId, rerender } = render(drawer(false));
+    const editor = getByTestId('editor');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).not.toHaveBeenCalled();
+
+    rerender(drawer(true));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    rerender(drawer(false));
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(getByTestId('editor')).toBe(editor);
+  });
+
+  it('lets a visible drawer handle Escape when its sibling is preloaded later', () => {
+    const visibleClose = jest.fn();
+    const hiddenClose = jest.fn();
+    const drawers = (preload: boolean) => (
+      <>
+        <Drawer open onClose={visibleClose} />
+        <Drawer forceRender={preload} onClose={hiddenClose}>
+          Preloaded
+        </Drawer>
+      </>
+    );
+    const { rerender, getByText } = render(drawers(false));
+    rerender(drawers(true));
+    expect(getByText('Preloaded')).toBeTruthy();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(hiddenClose).not.toHaveBeenCalled();
+    expect(visibleClose).toHaveBeenCalledTimes(1);
+  });
+});
