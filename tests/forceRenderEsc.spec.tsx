@@ -49,4 +49,22 @@ describe('Escape with forceRender', () => {
     expect(hiddenClose).not.toHaveBeenCalled();
     expect(visibleClose).toHaveBeenCalledTimes(1);
   });
+
+  it('handles Escape in a drawer opened last even when preloaded first', () => {
+    const preloadedClose = jest.fn();
+    const siblingClose = jest.fn();
+    const drawers = (preloadedOpen: boolean, siblingOpen: boolean) => (
+      <>
+        <Drawer forceRender open={preloadedOpen} onClose={preloadedClose} />
+        <Drawer open={siblingOpen} onClose={siblingClose} />
+      </>
+    );
+    const { rerender } = render(drawers(false, false));
+    rerender(drawers(false, true));
+    rerender(drawers(true, true));
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(preloadedClose).toHaveBeenCalledTimes(1);
+    expect(siblingClose).not.toHaveBeenCalled();
+  });
 });
