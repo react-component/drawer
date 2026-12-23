@@ -2,10 +2,11 @@ import React from 'react';
 import { fireEvent, render } from '@testing-library/react';
 import Drawer from '../src';
 
-// The test utility normally assigns every portal the same ID.
-jest.mock('@rc-component/util', () => ({
-  ...jest.requireActual('@rc-component/util'),
-  useId: jest.requireActual('react').useId,
+// Give siblings distinct IDs for both Portal 2.1's direct import and the util re-export.
+jest.mock('@rc-component/util/lib/hooks/useId', () => ({
+  ...jest.requireActual('@rc-component/util/lib/hooks/useId'),
+  __esModule: true,
+  default: jest.requireActual('react').useId,
 }));
 
 describe('Escape with forceRender', () => {
