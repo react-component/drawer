@@ -453,6 +453,41 @@ describe('rc-drawer-menu', () => {
     unmount();
   });
 
+  it('tracks a resize in the document containing the drawer', () => {
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument!;
+    const onResize = jest.fn();
+    const onResizeEnd = jest.fn();
+    const { unmount } = render(
+      <Drawer
+        open
+        getContainer={doc.body}
+        placement="right"
+        defaultSize={200}
+        resizable={{ onResize, onResizeEnd }}
+      />,
+    );
+    try {
+      const dragger = doc.querySelector('.rc-drawer-resizable-dragger')!;
+      fireEvent.mouseDown(dragger, { clientX: 200 });
+      fireEvent.mouseMove(document, { clientX: 250 });
+      fireEvent.mouseUp(document);
+      expect(onResize).not.toHaveBeenCalled();
+      expect(onResizeEnd).not.toHaveBeenCalled();
+
+      fireEvent.mouseMove(doc, { clientX: 225 });
+      expect(onResize).toHaveBeenCalledWith(175);
+      fireEvent.mouseUp(doc);
+      expect(onResizeEnd).toHaveBeenCalledTimes(1);
+      fireEvent.mouseMove(doc, { clientX: 240 });
+      expect(onResize).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      frame.remove();
+    }
+  });
+
   it('should support resizable horizontal', () => {
     const onResize = jest.fn();
     const onResizeStart = jest.fn((_size: number) => {});
