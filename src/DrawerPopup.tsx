@@ -137,6 +137,7 @@ const DrawerPopup: React.ForwardRefRenderFunction<
     onClick,
     onKeyDown,
     onKeyUp,
+    onFocus,
 
     styles,
     drawerRender,
@@ -312,6 +313,7 @@ const DrawerPopup: React.ForwardRefRenderFunction<
     onKeyUp,
     onFocus: (e: React.FocusEvent<HTMLDivElement>) => {
       ignoreElement(e.target);
+      onFocus?.(e);
     },
   };
 

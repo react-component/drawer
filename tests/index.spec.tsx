@@ -359,6 +359,23 @@ describe('rc-drawer-menu', () => {
     expect(leave).toHaveBeenCalled();
   });
 
+  it('forwards focus events from the drawer panel', () => {
+    const onFocus = jest.fn();
+    const { getByRole } = render(
+      <Drawer open autoFocus={false} mask={false} onFocus={onFocus}>
+        <input />
+      </Drawer>,
+    );
+
+    const input = getByRole('textbox');
+    act(() => {
+      input.focus();
+    });
+
+    expect(onFocus).toHaveBeenCalledTimes(1);
+    expect(onFocus.mock.calls[0][0].target).toBe(input);
+  });
+
   it('pass id & className props to Panel', () => {
     const { unmount } = render(
       <Drawer className="customer-className" id="customer-id" open />,
