@@ -453,6 +453,36 @@ describe('rc-drawer-menu', () => {
     unmount();
   });
 
+  it.each([1, 2])('ignores mouse button %i on the resize handle', button => {
+    const onResize = jest.fn();
+    const onResizeStart = jest.fn();
+    const onResizeEnd = jest.fn();
+    const { unmount } = render(
+      <Drawer
+        open
+        getContainer={false}
+        defaultSize={200}
+        resizable={{ onResize, onResizeStart, onResizeEnd }}
+      />,
+    );
+    const handle = document.querySelector('.rc-drawer-resizable-dragger');
+
+    expect(fireEvent.mouseDown(handle, { button, clientX: 200 })).toBe(true);
+    fireEvent.mouseMove(document, { clientX: 150 });
+    fireEvent.mouseUp(document, { button });
+    expect(onResizeStart).not.toHaveBeenCalled();
+    expect(onResize).not.toHaveBeenCalled();
+    expect(onResizeEnd).not.toHaveBeenCalled();
+
+    fireEvent.mouseDown(handle, { button: 0, clientX: 200 });
+    fireEvent.mouseMove(document, { clientX: 150 });
+    fireEvent.mouseUp(document, { button: 0 });
+    expect(onResizeStart).toHaveBeenCalledTimes(1);
+    expect(onResize).toHaveBeenCalledWith(250);
+    expect(onResizeEnd).toHaveBeenCalledTimes(1);
+    unmount();
+  });
+
   it('should support resizable horizontal', () => {
     const onResize = jest.fn();
     const onResizeStart = jest.fn((_size: number) => {});
