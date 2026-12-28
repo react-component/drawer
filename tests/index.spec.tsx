@@ -113,6 +113,29 @@ describe('rc-drawer-menu', () => {
       });
     });
 
+    it('keeps the parent pushed until the last open child leaves', () => {
+      const drawers = (first: boolean, second: boolean) => (
+        <Drawer open getContainer={false}>
+          <Drawer open={first} forceRender />
+          {second && <Drawer open />}
+        </Drawer>
+      );
+
+      const { container, rerender } = render(drawers(true, true));
+      const wrapper = container.querySelector('.rc-drawer-content-wrapper');
+      const pushed = { transform: 'translateX(-180px)' };
+      expect(wrapper).toHaveStyle(pushed);
+
+      rerender(drawers(false, true));
+      expect(wrapper).toHaveStyle(pushed);
+      rerender(drawers(true, true));
+      rerender(drawers(true, false));
+      expect(wrapper).toHaveStyle(pushed);
+
+      rerender(drawers(false, false));
+      expect(wrapper).toHaveStyle({ transform: '' });
+    });
+
     it('disable push', () => {
       const { container } = render(
         <Drawer push={false} open getContainer={false}>
@@ -468,6 +491,41 @@ describe('rc-drawer-menu', () => {
     );
     expect(document.querySelector('#test')).toBeTruthy();
     unmount();
+  });
+
+  it('tracks a resize in the document containing the drawer', () => {
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    const doc = frame.contentDocument!;
+    const onResize = jest.fn();
+    const onResizeEnd = jest.fn();
+    const { unmount } = render(
+      <Drawer
+        open
+        getContainer={doc.body}
+        placement="right"
+        defaultSize={200}
+        resizable={{ onResize, onResizeEnd }}
+      />,
+    );
+    try {
+      const dragger = doc.querySelector('.rc-drawer-resizable-dragger')!;
+      fireEvent.mouseDown(dragger, { clientX: 200 });
+      fireEvent.mouseMove(document, { clientX: 250 });
+      fireEvent.mouseUp(document);
+      expect(onResize).not.toHaveBeenCalled();
+      expect(onResizeEnd).not.toHaveBeenCalled();
+
+      fireEvent.mouseMove(doc, { clientX: 225 });
+      expect(onResize).toHaveBeenCalledWith(175);
+      fireEvent.mouseUp(doc);
+      expect(onResizeEnd).toHaveBeenCalledTimes(1);
+      fireEvent.mouseMove(doc, { clientX: 240 });
+      expect(onResize).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      frame.remove();
+    }
   });
 
   it('should support resizable horizontal', () => {
