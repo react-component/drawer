@@ -159,7 +159,8 @@ const DrawerPopup: React.ForwardRefRenderFunction<
   );
 
   // ============================ Push ============================
-  const [pushed, setPushed] = React.useState(false);
+  const [openChildren, setOpenChildren] = React.useState(0);
+  const pushed = openChildren > 0;
 
   const parentContext = React.useContext(DrawerContext);
 
@@ -177,32 +178,22 @@ const DrawerPopup: React.ForwardRefRenderFunction<
     () => ({
       pushDistance,
       push: () => {
-        setPushed(true);
+        setOpenChildren(count => count + 1);
       },
       pull: () => {
-        setPushed(false);
+        setOpenChildren(count => count - 1);
       },
     }),
     [pushDistance],
   );
 
-  // ========================= ScrollLock =========================
-  // Tell parent to push
+  // Each open child contributes one push until it closes or unmounts.
   React.useEffect(() => {
-    if (open) {
-      parentContext?.push?.();
-    } else {
-      parentContext?.pull?.();
+    if (open && parentContext) {
+      parentContext.push();
+      return () => parentContext.pull();
     }
-  }, [open]);
-
-  // Clean up
-  React.useEffect(
-    () => () => {
-      parentContext?.pull?.();
-    },
-    [],
-  );
+  }, [open, parentContext]);
 
   // ============================ Mask ============================
   const maskNode: React.ReactNode = (

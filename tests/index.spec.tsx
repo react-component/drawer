@@ -113,6 +113,29 @@ describe('rc-drawer-menu', () => {
       });
     });
 
+    it('keeps the parent pushed until the last open child leaves', () => {
+      const drawers = (first: boolean, second: boolean) => (
+        <Drawer open getContainer={false}>
+          <Drawer open={first} forceRender />
+          {second && <Drawer open />}
+        </Drawer>
+      );
+
+      const { container, rerender } = render(drawers(true, true));
+      const wrapper = container.querySelector('.rc-drawer-content-wrapper');
+      const pushed = { transform: 'translateX(-180px)' };
+      expect(wrapper).toHaveStyle(pushed);
+
+      rerender(drawers(false, true));
+      expect(wrapper).toHaveStyle(pushed);
+      rerender(drawers(true, true));
+      rerender(drawers(true, false));
+      expect(wrapper).toHaveStyle(pushed);
+
+      rerender(drawers(false, false));
+      expect(wrapper).toHaveStyle({ transform: '' });
+    });
+
     it('disable push', () => {
       const { container } = render(
         <Drawer push={false} open getContainer={false}>
