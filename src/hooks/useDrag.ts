@@ -46,6 +46,8 @@ export default function useDrag(options: UseDragOptions): UseDragReturn {
   const isHorizontal = direction === 'left' || direction === 'right';
 
   const handleMouseDown = useEvent((e: React.MouseEvent) => {
+    if (e.button !== 0) return;
+
     e.preventDefault();
     e.stopPropagation();
 
