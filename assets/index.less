@@ -66,6 +66,11 @@
     z-index: 2;
     pointer-events: auto;
 
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: -2px;
+    }
+
     &:hover {
       background-color: #1890ff !important;
     }

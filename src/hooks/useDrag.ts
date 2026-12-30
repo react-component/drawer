@@ -1,7 +1,12 @@
 import * as React from 'react';
 import { clsx } from 'clsx';
 import type { Placement } from '../Drawer';
-import { useEvent } from '@rc-component/util';
+import { useEvent, useLayoutEffect } from '@rc-component/util';
+
+export interface KeyboardResize {
+  label: string;
+  step?: number;
+}
 
 export interface UseDragOptions {
   prefixCls: string;
@@ -11,13 +16,15 @@ export interface UseDragOptions {
   maxSize?: number;
   containerRef?: React.RefObject<HTMLElement>;
   currentSize?: number | string;
+  keyboard?: KeyboardResize;
+  panelId?: string;
   onResize?: (size: number) => void;
   onResizeEnd?: (size: number) => void;
   onResizeStart?: (size: number) => void;
 }
 
 export interface UseDragReturn {
-  dragElementProps: {
+  dragElementProps: React.HTMLAttributes<HTMLDivElement> & {
     className: string;
     style: React.CSSProperties;
     onMouseDown: (e: React.MouseEvent) => void;
@@ -27,6 +34,8 @@ export interface UseDragReturn {
 
 export default function useDrag(options: UseDragOptions): UseDragReturn {
   const {
+    keyboard,
+    panelId,
     prefixCls,
     direction,
     className,
@@ -44,6 +53,57 @@ export default function useDrag(options: UseDragOptions): UseDragReturn {
   const [startSize, setStartSize] = React.useState<number>(0);
 
   const isHorizontal = direction === 'left' || direction === 'right';
+
+  const enabled = !!keyboard;
+  const [measured, setMeasured] = React.useState(0);
+  const [available, setAvailable] = React.useState(0);
+  useLayoutEffect(() => {
+    const node = containerRef?.current;
+    if (!enabled || !node) return;
+
+    const parent = node.parentElement;
+    const measure = () => {
+      const rect = node.getBoundingClientRect();
+      setMeasured(isHorizontal ? rect.width : rect.height);
+      setAvailable(isHorizontal ? parent?.clientWidth : parent?.clientHeight);
+    };
+    measure();
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(node);
+      if (parent) observer.observe(parent);
+      return () => observer.disconnect();
+    }
+  }, [enabled, containerRef, isHorizontal, currentSize]);
+
+  const size = typeof currentSize === 'number' ? currentSize : measured;
+  const limit = maxSize > 0 ? maxSize : Math.max(size, available || 0);
+  const handleKeyDown = useEvent((event: React.KeyboardEvent) => {
+    if (
+      isDragging ||
+      !keyboard ||
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey
+    )
+      return;
+    const negative = isHorizontal ? 'ArrowLeft' : 'ArrowUp';
+    const positive = isHorizontal ? 'ArrowRight' : 'ArrowDown';
+    if (event.key !== negative && event.key !== positive) return;
+
+    event.preventDefault();
+    event.stopPropagation();
+    const step =
+      Number.isFinite(keyboard.step) && keyboard.step > 0 ? keyboard.step : 10;
+    const reverse = direction === 'right' || direction === 'bottom';
+    const delta = (event.key === positive) !== reverse ? step : -step;
+    const next = Math.max(0, Math.min(size + delta, limit));
+    if (next === size) return;
+
+    onResizeStart?.(size);
+    onResize?.(next);
+    onResizeEnd?.(next);
+  });
 
   const handleMouseDown = useEvent((e: React.MouseEvent) => {
     e.preventDefault();
@@ -137,6 +197,20 @@ export default function useDrag(options: UseDragOptions): UseDragReturn {
       className: dragElementClassName,
       style,
       onMouseDown: handleMouseDown,
+      ...(keyboard && {
+        tabIndex: 0,
+        role: 'separator',
+        'aria-label': keyboard.label,
+        'aria-controls': panelId,
+        'aria-orientation': isHorizontal
+          ? ('vertical' as const)
+          : ('horizontal' as const),
+        'aria-valuemin': 0,
+        'aria-valuemax': limit,
+        'aria-valuenow': size,
+        'aria-valuetext': `${size}px`,
+        onKeyDown: handleKeyDown,
+      }),
     },
     isDragging,
   };

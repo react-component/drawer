@@ -52,6 +52,7 @@ export default () => {
         key={placement}
         onClose={() => setOpen(false)}
         resizable={{
+          keyboard: { label: 'Resizable Drawer', step: 10 },
           onResize: size => {
             if (isHorizontal) {
               setWidth(size);

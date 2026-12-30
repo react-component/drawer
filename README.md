@@ -85,7 +85,7 @@ Then open `http://localhost:8000`.
 | placement              | `left` \| `right` \| `top` \| `bottom`                                                                   | `right`              | Drawer placement.                                                               |
 | prefixCls              | string                                                                                                   | `rc-drawer`          | Class name prefix.                                                              |
 | push                   | boolean \| `{ distance?: number \| string }`                                                             | -                    | Push parent drawers when nested.                                                |
-| resizable              | boolean \| `{ onResize?: (size: number) => void; onResizeStart?: (size: number) => void; onResizeEnd?: (size: number) => void }` | false                | Enable resizing and optional resize callbacks.                                  |
+| resizable              | boolean \| `{ keyboard?: { label: string; step?: number }; onResize?: (size: number) => void; onResizeStart?: (size: number) => void; onResizeEnd?: (size: number) => void }` | false                | Enable resizing and optional resize callbacks.                                  |
 | rootClassName          | string                                                                                                   | -                    | Class name for the root wrapper.                                                |
 | rootStyle              | CSSProperties                                                                                            | -                    | Style for the root wrapper.                                                     |
 | size                   | number \| string                                                                                         | `378` for left/right | Drawer size. Controls width for left/right and height for top/bottom placement. |
@@ -95,6 +95,8 @@ Then open `http://localhost:8000`.
 | zIndex                 | number                                                                                                   | -                    | Root wrapper z-index.                                                           |
 
 Mouse and keyboard event handlers such as `onClick`, `onMouseEnter`, `onMouseLeave`, `onKeyDown`, and `onKeyUp` are passed to the drawer panel.
+
+Set `resizable.keyboard` to `{ label: "Tools", step: 10 }` to make the resize edge focusable. Supply a localized label for the controlled panel. Arrow keys move the edge along its resize axis. The default step is 10 pixels. Keyboard resizing uses `maxSize` or the available container size when no maximum is set.
 
 ## Development
 
