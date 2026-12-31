@@ -1,7 +1,7 @@
 import { clsx } from 'clsx';
 import type { CSSMotionProps } from '@rc-component/motion';
 import CSSMotion from '@rc-component/motion';
-import { pickAttrs, useEvent, composeRef } from '@rc-component/util';
+import { pickAttrs, useEvent, composeRef, useId } from '@rc-component/util';
 import * as React from 'react';
 import type { DrawerContextProps } from './context';
 import DrawerContext from './context';
@@ -10,7 +10,7 @@ import type {
   DrawerPanelEvents,
 } from './DrawerPanel';
 import DrawerPanel from './DrawerPanel';
-import useDrag from './hooks/useDrag';
+import useDrag, { type KeyboardResize } from './hooks/useDrag';
 import { parseWidthHeight } from './util';
 import type { DrawerClassNames, DrawerStyles } from './inter';
 import useFocusable from './hooks/useFocusable';
@@ -81,6 +81,8 @@ export interface DrawerPopupProps
   resizable?:
     | boolean
     | {
+        /** Enable keyboard resizing with a localized separator name. */
+        keyboard?: KeyboardResize;
         onResize?: (size: number) => void;
         onResizeStart?: (size: number) => void;
         onResizeEnd?: (size: number) => void;
@@ -276,6 +278,8 @@ const DrawerPopup: React.ForwardRefRenderFunction<
   const isResizable = !!resizable;
   const resizeConfig = (typeof resizable === 'object' && resizable) || {};
 
+  const panelId = useId(id);
+
   const onInternalResize = useEvent((size: number) => {
     setCurrentSize(size);
     resizeConfig.onResize?.(size);
@@ -284,6 +288,8 @@ const DrawerPopup: React.ForwardRefRenderFunction<
   const { dragElementProps, isDragging } = useDrag({
     prefixCls: `${prefixCls}-resizable`,
     direction: placement,
+    keyboard: open ? resizeConfig.keyboard : undefined,
+    panelId,
     className: drawerClassNames?.dragger,
     style: styles?.dragger,
     maxSize,
@@ -323,7 +329,7 @@ const DrawerPopup: React.ForwardRefRenderFunction<
       {({ className: motionClassName, style: motionStyle }, motionRef) => {
         const content = (
           <DrawerPanel
-            id={id}
+            id={resizeConfig.keyboard ? panelId : id}
             prefixCls={prefixCls}
             className={clsx(className, drawerClassNames?.section)}
             style={{ ...style, ...styles?.section }}

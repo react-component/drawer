@@ -41,14 +41,7 @@ export interface DrawerProps
   maxSize?: number;
   /** Default size for uncontrolled resizable drawer */
   defaultSize?: number | string;
-  /** Resizable configuration - boolean to enable/disable or object with optional callbacks */
-  resizable?:
-    | boolean
-    | {
-        onResize?: (size: number) => void;
-        onResizeStart?: (size: number) => void;
-        onResizeEnd?: (size: number) => void;
-      };
+  resizable?: DrawerPopupProps['resizable'];
   focusTriggerAfterClose?: boolean;
 }
 

@@ -85,7 +85,7 @@ npm start
 | placement              | `left` \| `right` \| `top` \| `bottom`                                                                   | `right`              | 抽屉位置。                                       |
 | prefixCls              | string                                                                                                   | `rc-drawer`          | className 前缀。                                 |
 | push                   | boolean \| `{ distance?: number \| string }`                                                             | -                    | 嵌套时推动父抽屉。                               |
-| resizable              | boolean \| `{ onResize?: (size: number) => void; onResizeStart?: () => void; onResizeEnd?: () => void }` | false                | 启用调整大小和可选的调整大小回调。               |
+| resizable              | boolean \| `{ keyboard?: { label: string; step?: number }; onResize?: (size: number) => void; onResizeStart?: (size: number) => void; onResizeEnd?: (size: number) => void }` | false                | 启用调整大小和可选的调整大小回调。               |
 | rootClassName          | string                                                                                                   | -                    | 根包装器的 className。                           |
 | rootStyle              | CSSProperties                                                                                            | -                    | 根包装器的样式。                                 |
 | size                   | number \| string                                                                                         | `378` for left/right | 抽屉尺寸。控制左/右的宽度和顶部/底部放置的高度。 |
@@ -95,6 +95,8 @@ npm start
 | zIndex                 | number                                                                                                   | -                    | 根包装器 z 索引。                                |
 
 鼠标和键盘事件处理程序（例如 `onClick` 、 `onMouseEnter` 、 `onMouseLeave` 、 `onKeyDown` 和 `onKeyUp`）将传递到抽屉面板。
+
+将 `resizable.keyboard` 设为 `{ label: "工具", step: 10 }` 可让调整边缘获得键盘焦点。请为面板提供本地化名称。用方向键沿调整轴移动边缘，默认步长为 10 像素。键盘调整的上限由 `maxSize` 指定，未指定时使用容器的可用尺寸。如果抽屉已经超过上限，则临时以当前尺寸为上限，仍可逐步缩小。
 
 ## 本地开发
 
