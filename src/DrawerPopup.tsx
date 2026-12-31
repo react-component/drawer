@@ -87,6 +87,30 @@ export interface DrawerPopupProps
       };
 }
 
+// Run focus effects before the panel subtree so a retained nested drawer
+// registers its focus lock and autoFocus last when both reopen together.
+function FocusHandler({
+  panelRef,
+  ignoreRef,
+  open,
+  autoFocus,
+  focusTrap,
+  mask,
+}: Pick<DrawerPopupProps, 'open' | 'autoFocus' | 'focusTrap' | 'mask'> & {
+  panelRef: React.RefObject<HTMLDivElement>;
+  ignoreRef: React.Ref<ReturnType<typeof useFocusable>>;
+}) {
+  const ignoreElement = useFocusable(
+    () => panelRef.current,
+    open,
+    autoFocus,
+    focusTrap,
+    mask,
+  );
+  React.useImperativeHandle(ignoreRef, () => ignoreElement);
+  return null;
+}
+
 const DrawerPopup: React.ForwardRefRenderFunction<
   HTMLDivElement,
   DrawerPopupProps
@@ -151,13 +175,7 @@ const DrawerPopup: React.ForwardRefRenderFunction<
   React.useImperativeHandle(ref, () => panelRef.current);
 
   // ========================= Focusable ==========================
-  const ignoreElement = useFocusable(
-    () => panelRef.current,
-    open,
-    autoFocus,
-    focusTrap,
-    mask,
-  );
+  const ignoreRef = React.useRef<ReturnType<typeof useFocusable>>(null);
 
   // ============================ Push ============================
   const [openChildren, setOpenChildren] = React.useState(0);
@@ -303,7 +321,7 @@ const DrawerPopup: React.ForwardRefRenderFunction<
     onKeyDown,
     onKeyUp,
     onFocus: (e: React.FocusEvent<HTMLDivElement>) => {
-      ignoreElement(e.target);
+      ignoreRef.current?.(e.target);
       onFocus?.(e);
     },
   };
@@ -373,6 +391,14 @@ const DrawerPopup: React.ForwardRefRenderFunction<
         tabIndex={-1}
         ref={panelRef}
       >
+        <FocusHandler
+          panelRef={panelRef}
+          ignoreRef={ignoreRef}
+          open={open}
+          autoFocus={autoFocus}
+          focusTrap={focusTrap}
+          mask={mask}
+        />
         {maskNode}
         {panelNode}
       </div>
