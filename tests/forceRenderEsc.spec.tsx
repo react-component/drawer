@@ -10,6 +10,43 @@ jest.mock('@rc-component/util/lib/hooks/useId', () => ({
 }));
 
 describe('Escape with forceRender', () => {
+  it.each([undefined, true])(
+    'closes the child first after both drawers reopen (forceRender=%s)',
+    forceRender => {
+      const parentClose = jest.fn();
+      const childClose = jest.fn();
+      const drawers = (parentOpen: boolean, childOpen: boolean) => (
+        <Drawer
+          open={parentOpen}
+          forceRender={forceRender}
+          onClose={parentClose}
+        >
+          <Drawer
+            open={childOpen}
+            forceRender={forceRender}
+            onClose={childClose}
+          />
+        </Drawer>
+      );
+      const { rerender } = render(drawers(false, false));
+      rerender(drawers(true, true));
+      rerender(drawers(false, false));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(childClose).not.toHaveBeenCalled();
+      expect(parentClose).not.toHaveBeenCalled();
+
+      rerender(drawers(true, true));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(childClose).toHaveBeenCalledTimes(1);
+      expect(parentClose).not.toHaveBeenCalled();
+
+      rerender(drawers(true, false));
+      fireEvent.keyDown(window, { key: 'Escape' });
+      expect(childClose).toHaveBeenCalledTimes(1);
+      expect(parentClose).toHaveBeenCalledTimes(1);
+    },
+  );
+
   it('does not close a hidden drawer before or after it opens', () => {
     const onClose = jest.fn();
     const drawer = (open: boolean) => (
