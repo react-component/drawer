@@ -65,6 +65,32 @@ describe('Keyboard resizing', () => {
     expect(edge.getAttribute('aria-valuenow')).toBe('100');
   });
 
+  it('leaves modified arrows and active mouse drags alone', () => {
+    const onResize = jest.fn();
+    const { getByRole } = render(
+      <Drawer
+        open
+        placement="right"
+        defaultSize={100}
+        maxSize={300}
+        resizable={{ keyboard, onResize }}
+      />,
+    );
+    const edge = getByRole('separator');
+    const key = 'ArrowLeft';
+    for (const modifier of ['ctrlKey', 'altKey', 'metaKey']) {
+      expect(fireEvent.keyDown(edge, { key, [modifier]: true })).toBe(true);
+    }
+
+    fireEvent.mouseDown(edge, { clientX: 100 });
+    expect(fireEvent.keyDown(edge, { key })).toBe(true);
+    expect(onResize).not.toHaveBeenCalled();
+    fireEvent.mouseUp(document);
+
+    fireEvent.keyDown(edge, { key });
+    expect(onResize).toHaveBeenCalledWith(112);
+  });
+
   it('uses the default step and stops at zero', () => {
     const { getByRole } = render(
       <Drawer
