@@ -1,7 +1,11 @@
 import * as React from 'react';
 import { clsx } from 'clsx';
 import type { Placement } from '../Drawer';
-import { useEvent, useLayoutEffect } from '@rc-component/util';
+import {
+  useEvent,
+  useLayoutEffect,
+  useLayoutUpdateEffect,
+} from '@rc-component/util';
 
 export interface KeyboardResize {
   label: string;
@@ -28,6 +32,7 @@ export interface UseDragReturn {
     className: string;
     style: React.CSSProperties;
     onMouseDown: (e: React.MouseEvent) => void;
+    ref?: React.Ref<HTMLDivElement>;
   };
   isDragging: boolean;
 }
@@ -54,12 +59,13 @@ export default function useDrag(options: UseDragOptions): UseDragReturn {
 
   const isHorizontal = direction === 'left' || direction === 'right';
 
-  const enabled = !!keyboard;
+  // The motion component can mount the resize edge after the drawer opens.
+  const [edge, setEdge] = React.useState<HTMLDivElement | null>(null);
   const [measured, setMeasured] = React.useState(0);
   const [available, setAvailable] = React.useState(0);
   useLayoutEffect(() => {
     const node = containerRef?.current;
-    if (!enabled || !node) return;
+    if (!edge || !node) return;
 
     const parent = node.parentElement;
     const measure = () => {
@@ -74,10 +80,29 @@ export default function useDrag(options: UseDragOptions): UseDragReturn {
       if (parent) observer.observe(parent);
       return () => observer.disconnect();
     }
-  }, [enabled, containerRef, isHorizontal, currentSize]);
+  }, [edge, containerRef, isHorizontal, currentSize]);
 
   const size = typeof currentSize === 'number' ? currentSize : measured;
-  const limit = maxSize > 0 ? maxSize : Math.max(size, available || 0);
+  // An already oversized panel can shrink gradually without an outward
+  // key unexpectedly moving its edge in the opposite direction.
+  const limit = Math.max(size, maxSize > 0 ? maxSize : available || 0);
+
+  const readSize = useEvent(() => {
+    if (typeof currentSize === 'number') return currentSize;
+    const rect = containerRef?.current?.getBoundingClientRect();
+    return isHorizontal ? rect?.width : rect?.height;
+  });
+
+  // A controlled owner can reject or adjust the request. Report its
+  // committed size even when the size prop itself did not change.
+  const [keyResize, finishKeyResize] = React.useReducer(
+    (count: number) => count + 1,
+    0,
+  );
+  useLayoutUpdateEffect(() => {
+    onResizeEnd?.(readSize());
+  }, [keyResize]);
+
   const handleKeyDown = useEvent((event: React.KeyboardEvent) => {
     if (
       isDragging ||
@@ -102,7 +127,7 @@ export default function useDrag(options: UseDragOptions): UseDragReturn {
 
     onResizeStart?.(size);
     onResize?.(next);
-    onResizeEnd?.(next);
+    if (onResizeEnd) finishKeyResize();
   });
 
   const handleMouseDown = useEvent((e: React.MouseEvent) => {
@@ -118,13 +143,7 @@ export default function useDrag(options: UseDragOptions): UseDragReturn {
     }
 
     // Use provided currentSize, or fallback to container size
-    let startSize: number;
-    if (typeof currentSize === 'number') {
-      startSize = currentSize;
-    } else if (containerRef?.current) {
-      const rect = containerRef.current.getBoundingClientRect();
-      startSize = isHorizontal ? rect.width : rect.height;
-    }
+    const startSize = readSize();
 
     setStartSize(startSize);
     onResizeStart?.(startSize);
@@ -198,6 +217,7 @@ export default function useDrag(options: UseDragOptions): UseDragReturn {
       style,
       onMouseDown: handleMouseDown,
       ...(keyboard && {
+        ref: setEdge,
         tabIndex: 0,
         role: 'separator',
         'aria-label': keyboard.label,

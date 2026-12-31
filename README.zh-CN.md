@@ -96,7 +96,7 @@ npm start
 
 鼠标和键盘事件处理程序（例如 `onClick` 、 `onMouseEnter` 、 `onMouseLeave` 、 `onKeyDown` 和 `onKeyUp`）将传递到抽屉面板。
 
-将 `resizable.keyboard` 设为 `{ label: "工具", step: 10 }` 可让调整边缘获得键盘焦点。请为面板提供本地化名称。用方向键沿调整轴移动边缘，默认步长为 10 像素。键盘调整的上限由 `maxSize` 指定，未指定时使用容器的可用尺寸。
+将 `resizable.keyboard` 设为 `{ label: "工具", step: 10 }` 可让调整边缘获得键盘焦点。请为面板提供本地化名称。用方向键沿调整轴移动边缘，默认步长为 10 像素。键盘调整的上限由 `maxSize` 指定，未指定时使用容器的可用尺寸。如果抽屉已经超过上限，则临时以当前尺寸为上限，仍可逐步缩小。
 
 ## 本地开发
 

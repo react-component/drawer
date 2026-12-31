@@ -96,7 +96,7 @@ Then open `http://localhost:8000`.
 
 Mouse and keyboard event handlers such as `onClick`, `onMouseEnter`, `onMouseLeave`, `onKeyDown`, and `onKeyUp` are passed to the drawer panel.
 
-Set `resizable.keyboard` to `{ label: "Tools", step: 10 }` to make the resize edge focusable. Supply a localized label for the controlled panel. Arrow keys move the edge along its resize axis. The default step is 10 pixels. Keyboard resizing uses `maxSize` or the available container size when no maximum is set.
+Set `resizable.keyboard` to `{ label: "Tools", step: 10 }` to make the resize edge focusable. Supply a localized label for the controlled panel. Arrow keys move the edge along its resize axis. The default step is 10 pixels. Keyboard resizing uses `maxSize` or the available container size when no maximum is set. If the drawer already exceeds this limit, its current size is the temporary maximum. The user can shrink it one step at a time.
 
 ## Development
 

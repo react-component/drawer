@@ -19,6 +19,38 @@ describe('motion', () => {
     jest.useRealTimers();
   });
 
+  it('measures a CSS size when the resize edge mounts during appear', () => {
+    const rect = jest
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockReturnValue({
+        width: 200,
+        height: 100,
+      } as DOMRect);
+    try {
+      const onResize = jest.fn();
+      const { getByRole } = render(
+        <Drawer
+          open
+          getContainer={false}
+          motion={{ motionName: 'bamboo' }}
+          placement="left"
+          defaultSize="50%"
+          maxSize={400}
+          resizable={{ keyboard: { label: 'Tools' }, onResize }}
+        />,
+      );
+      act(() => {
+        jest.runAllTimers();
+      });
+      const edge = getByRole('separator');
+      expect(edge.getAttribute('aria-valuenow')).toBe('200');
+      fireEvent.keyDown(edge, { key: 'ArrowRight' });
+      expect(onResize).toHaveBeenCalledWith(210);
+    } finally {
+      rect.mockRestore();
+    }
+  });
+
   // zombieJ: Do not modify patch dom since user use `styles.wrapper` for override style
   it('motion patch on the correct element', () => {
     const { container } = render(

@@ -91,6 +91,54 @@ describe('Keyboard resizing', () => {
     expect(onResize).toHaveBeenCalledWith(112);
   });
 
+  it('does not shrink an oversized drawer on an expand key', () => {
+    const onResize = jest.fn();
+    const { getByRole } = render(
+      <Drawer
+        open
+        placement="left"
+        defaultSize={500}
+        maxSize={300}
+        resizable={{ keyboard, onResize }}
+      />,
+    );
+    const edge = getByRole('separator');
+    fireEvent.keyDown(edge, { key: 'ArrowRight' });
+    expect(onResize).not.toHaveBeenCalled();
+    fireEvent.keyDown(edge, { key: 'ArrowLeft' });
+    expect(onResize).toHaveBeenCalledWith(488);
+    expect(edge.getAttribute('aria-valuemax')).toBe('488');
+  });
+
+  it.each([true, false])(
+    'reports the committed controlled size (accepted=%s)',
+    accept => {
+      const end = jest.fn();
+      const Controlled = () => {
+        const [size, setSize] = React.useState(100);
+        return (
+          <Drawer
+            open
+            placement="left"
+            size={size}
+            maxSize={300}
+            resizable={{
+              keyboard,
+              onResize: next => accept && setSize(next),
+              onResizeEnd: end,
+            }}
+          />
+        );
+      };
+      const { getByRole } = render(<Controlled />);
+      const edge = getByRole('separator');
+      expect(end).not.toHaveBeenCalled();
+      fireEvent.keyDown(edge, { key: 'ArrowRight' });
+      expect(end).toHaveBeenCalledTimes(1);
+      expect(end).toHaveBeenCalledWith(accept ? 112 : 100);
+    },
+  );
+
   it('uses the default step and stops at zero', () => {
     const { getByRole } = render(
       <Drawer
